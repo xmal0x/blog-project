@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package blog;
+
+service BlogService {
+    rpc Signin(SigninRequest) returns (OrderResponse);
+
+    rpc Login(LoginRequest) returns (LoginResponse);
+
+    rpc CreatePost(GetActiveOrdersRequest) returns (ActiveOrdersResponse);
+
+    rpc GetPost(GetPostRequest) returns (GetPostResponse);
+
+    rpc UpdatePost(UpdatePostRequest) returns (UpdatePostResponse);
+
+    rpc DeletePost(DeletePostRequest) returns (DeletePostResponse);
+
+    rpc ListPosts(ListPostRequest) returns (ListPostResponse);
+}
+
+message Post {
+    string id = 1;
+    string user_id = 2;
+    string message = 3;
+}
+
+message SignInRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message SignInResponse {
+    string success = 1;
+    string message = 2;
+}
+
+message LoginRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string success = 1;
+    string message = 2;
+}
+
+message CreatePostRequest {
+    string user_id = 1;
+    string message = 2;
+}
+
+message CreatePostResponse {
+    Post post = 1
+}
+
+message GetPostRequest {
+    string id = 1;
+}
+
+message GetPostResponse {
+    Post post = 1
+}
+
+message UpdatePostRequest {
+    Post post = 1
+}
+
+message UpdatePostResponse {
+    Post post = 1
+}
+
+message DeletePostRequest {
+    string id = 1;
+}
+
+message DeletePostResponse {
+    Post post = 1
+}
+
+message ListPostRequest {
+    string user_id = 1;
+}
+
+message ListPostResponse {
+    repeated Post post = 1
+}
