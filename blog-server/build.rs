@@ -7,3 +7,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // println!("");
 }
+
+//println!("cargo:rerun-if-changed=proto/blog.proto")
