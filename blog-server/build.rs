@@ -1,7 +1,9 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tonic_build::configure()
-        .build_server(true)
-        .build_client(true)
-        .compile(&["proto/blog.proto"], &["proto"])?;
+    // tonic_build::configure()
+    //     .build_server(true)
+    //     .build_client(true)
+    //     .compile(&["proto/blog.proto"], &["proto"])?;
     Ok(())
+
+    // println!("");
 }
