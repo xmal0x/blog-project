@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::domain::error::DomainError;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Post {
     pub id: i64,
@@ -12,22 +14,27 @@ pub struct Post {
 }
 
 impl Post {
-    pub fn new(title: String, content: String, author_id: i64) -> Self {
-        Self {
+    pub fn new(title: String, content: String, author_id: i64) -> Result<Self, DomainError> {
+        if title.is_empty() || content.is_empty() {
+            return Err(DomainError::Forbidden);
+        };
+
+        let now = Utc::now();
+        Ok(Self {
             id: 0,
             title,
             content,
             author_id,
-            created_at: Utc::now(),
-            updated_at: Utc::now(),
-        }
+            created_at: now,
+            updated_at: now,
+        })
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreatePostRequest {
-    title: String,
-    content: String,
+    pub title: String,
+    pub content: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

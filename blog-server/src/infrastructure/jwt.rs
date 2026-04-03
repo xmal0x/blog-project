@@ -10,17 +10,12 @@ pub struct Claims {
 
 #[derive(Clone)]
 pub struct JwtService {
-    // TODO why??
-    encoding: String,
-    decoding: String,
     secret: String,
 }
 
 impl JwtService {
     pub fn new(secret: &str) -> Self {
         Self {
-            encoding: String::new(),
-            decoding: String::new(),
             secret: secret.into(),
         }
     }
@@ -38,13 +33,11 @@ impl JwtService {
                 .unwrap()
                 .timestamp() as usize,
         };
-        let encode = encode(
+        encode(
             &Header::default(),
             &claims,
             &EncodingKey::from_secret(self.secret.as_bytes()),
-        );
-
-        encode
+        )
     }
 
     pub fn verify_token(&self, token: &str) -> Result<Claims, jsonwebtoken::errors::Error> {

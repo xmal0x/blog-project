@@ -25,13 +25,13 @@ impl User {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RegisterRequest {
-    username: String,
-    email: String,
-    password: String,
+    pub username: String,
+    pub email: String,
+    pub password: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoginRequest {
-    username: String,
-    password: String,
+    pub username: String,
+    pub password: String,
 }
