@@ -43,3 +43,9 @@ impl From<Post> for PostResponse {
         }
     }
 }
+
+#[derive(Deserialize)]
+pub struct ListPostsQuery {
+    pub offset: Option<i32>,
+    pub limit: Option<i32>,
+}

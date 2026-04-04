@@ -10,6 +10,7 @@ use crate::{
     application::{auth_service::AuthService, post_service::PostService},
     data::{post_repository::PostgresPostRepository, user_repository::PostgresUserRepository},
     infrastructure::{
+        config::AppConfig,
         database::{create_pool, run_migrations},
         jwt::JwtService,
         logging::init_logging,
@@ -28,8 +29,9 @@ use actix_web_httpauth::middleware::HttpAuthentication;
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     init_logging();
+    let config = AppConfig::from_env().expect("invalid configuration");
     // TODO config
-    let pool = create_pool("postgresql://postgres:postgres@localhost/blog_db")
+    let pool = create_pool(&config.database_url)
         .await
         .expect("Failed to connect to DB");
 
@@ -40,12 +42,15 @@ async fn main() -> std::io::Result<()> {
     let user_repo = Arc::new(PostgresUserRepository::new(pool.clone()));
     let post_repo = Arc::new(PostgresPostRepository::new(pool.clone()));
 
-    let auth_service = AuthService::new(Arc::clone(&user_repo), JwtService::new("secret"));
+    let auth_service =
+        AuthService::new(Arc::clone(&user_repo), JwtService::new(&config.jwt_secret));
     let post_service = PostService::new(Arc::clone(&post_repo));
-    let jwt_service = JwtService::new("secret");
+    let jwt_service = JwtService::new(&config.jwt_secret);
+
+    let config_data = config.clone();
 
     HttpServer::new(move || {
-        let cors = build_cors();
+        let cors = build_cors(&config_data);
         let auth = HttpAuthentication::bearer(jwt_validator);
 
         App::new()
@@ -71,19 +76,19 @@ async fn main() -> std::io::Result<()> {
                     ),
             )
     })
-    .bind(("127.0.0.1", 8080))?
+    .bind((config.host.as_str(), config.port))?
     .run()
     .await
 }
 
-fn build_cors() -> Cors {
+fn build_cors(config: &AppConfig) -> Cors {
     let mut cors = Cors::default()
         .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
         .allow_any_header()
         .supports_credentials()
         .max_age(3600);
 
-    for origin in vec!["http://127.0.0.1:8080", "http://localhost:8080"].iter() {
+    for origin in &config.cors_origins {
         cors = cors.allowed_origin(origin);
     }
 

@@ -3,13 +3,15 @@ use chrono::Utc;
 use tracing::info;
 
 use crate::{
-    application::auth_service::AuthService,
-    data::user_repository::PostgresUserRepository,
+    application::{auth_service::AuthService, post_service::PostService},
+    data::{post_repository::PostgresPostRepository, user_repository::PostgresUserRepository},
     domain::{
         error::BlogError,
         user::{LoginRequest, RegisterRequest},
     },
-    presentation::dto::{HealthResponse, LoginResponse, RegisterResponse},
+    presentation::dto::{
+        HealthResponse, ListPostsQuery, LoginResponse, PostResponse, RegisterResponse,
+    },
 };
 
 pub fn scope() -> Scope {
@@ -17,6 +19,7 @@ pub fn scope() -> Scope {
         .service(health)
         .service(register)
         .service(login)
+        .service(list_posts)
 }
 
 #[get("/health")]
@@ -61,8 +64,21 @@ async fn login(
 }
 
 #[get("/posts")]
-async fn get_posts(req: HttpRequest) -> Result<HttpResponse, BlogError> {
-    info!("post updated");
+async fn list_posts(
+    query: web::Query<ListPostsQuery>,
+    service: web::Data<PostService<PostgresPostRepository>>,
+) -> Result<HttpResponse, BlogError> {
+    let offset = query.offset.unwrap_or(0);
+    let limit = query.limit.unwrap_or(10);
 
-    Ok(HttpResponse::Created().json({}))
+    let posts = service.list_posts(limit, offset).await?;
+    let response: Vec<_> = posts.into_iter().map(PostResponse::from).collect();
+
+    info!(
+        // request_id = %request_id(&req),
+        count = response.len(),
+        "posts listed"
+    );
+
+    Ok(HttpResponse::Ok().json(response))
 }

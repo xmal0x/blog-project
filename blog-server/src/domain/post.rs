@@ -29,6 +29,12 @@ impl Post {
             updated_at: now,
         })
     }
+
+    pub fn update(&mut self, title: String, content: String) {
+        self.title = title;
+        self.content = content;
+        self.updated_at = Utc::now();
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,6 +45,6 @@ pub struct CreatePostRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdatePostRequest {
-    title: String,
-    content: String,
+    pub title: String,
+    pub content: String,
 }
