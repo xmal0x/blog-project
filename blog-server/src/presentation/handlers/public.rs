@@ -1,4 +1,6 @@
-use actix_web::{HttpRequest, HttpResponse, Responder, Scope, get, post, web};
+use std::sync::Arc;
+
+use actix_web::{HttpResponse, Responder, Scope, get, post, web};
 use chrono::Utc;
 use tracing::info;
 
@@ -32,7 +34,7 @@ async fn health() -> impl Responder {
 
 #[post("/register")]
 async fn register(
-    service: web::Data<AuthService<PostgresUserRepository>>,
+    service: web::Data<Arc<AuthService<PostgresUserRepository>>>,
     payload: web::Json<RegisterRequest>,
 ) -> Result<impl Responder, BlogError> {
     let user = service
@@ -52,7 +54,7 @@ async fn register(
 
 #[post("/login")]
 async fn login(
-    service: web::Data<AuthService<PostgresUserRepository>>,
+    service: web::Data<Arc<AuthService<PostgresUserRepository>>>,
     payload: web::Json<LoginRequest>,
 ) -> Result<impl Responder, BlogError> {
     let jwt = service.login(&payload.username, &payload.password).await?;
@@ -66,7 +68,7 @@ async fn login(
 #[get("/posts")]
 async fn list_posts(
     query: web::Query<ListPostsQuery>,
-    service: web::Data<PostService<PostgresPostRepository>>,
+    service: web::Data<Arc<PostService<PostgresPostRepository>>>,
 ) -> Result<HttpResponse, BlogError> {
     let offset = query.offset.unwrap_or(0);
     let limit = query.limit.unwrap_or(10);
@@ -81,4 +83,21 @@ async fn list_posts(
     );
 
     Ok(HttpResponse::Ok().json(response))
+}
+
+#[get("/posts/{id}")]
+async fn get_post(
+    path: web::Path<i64>,
+    service: web::Data<Arc<PostService<PostgresPostRepository>>>,
+) -> Result<HttpResponse, BlogError> {
+    let post_id = path.into_inner();
+    let post = service.get_post(post_id).await?;
+
+    info!(
+        // request_id = %request_id(&req),
+        post_id = post_id,
+        "get post"
+    );
+
+    Ok(HttpResponse::Ok().json(PostResponse::from(post)))
 }

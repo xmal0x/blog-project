@@ -1,4 +1,6 @@
-use actix_web::{HttpRequest, HttpResponse, Scope, delete, get, post, put, web};
+use std::sync::Arc;
+
+use actix_web::{HttpResponse, Scope, delete, post, put, web};
 use tracing::{error, info};
 
 use crate::{
@@ -29,7 +31,7 @@ fn ensure_owner(post: &PostResponse, user: &AuthenticatedUser) -> Result<(), Blo
 #[post("/posts")]
 async fn create_post(
     user: AuthenticatedUser,
-    service: web::Data<PostService<PostgresPostRepository>>,
+    service: web::Data<Arc<PostService<PostgresPostRepository>>>,
     payload: web::Json<CreatePostRequest>,
 ) -> Result<HttpResponse, BlogError> {
     let post = service
@@ -50,7 +52,7 @@ async fn create_post(
 #[put("/posts/{id}")]
 async fn update_post(
     user: AuthenticatedUser,
-    service: web::Data<PostService<PostgresPostRepository>>,
+    service: web::Data<Arc<PostService<PostgresPostRepository>>>,
     path: web::Path<i64>,
     payload: web::Json<UpdatePostRequest>,
 ) -> Result<HttpResponse, BlogError> {
@@ -78,7 +80,7 @@ async fn update_post(
 #[delete("/posts/{id}")]
 async fn delete_post(
     user: AuthenticatedUser,
-    service: web::Data<PostService<PostgresPostRepository>>,
+    service: web::Data<Arc<PostService<PostgresPostRepository>>>,
     path: web::Path<i64>,
 ) -> Result<HttpResponse, BlogError> {
     let post_id = path.into_inner();

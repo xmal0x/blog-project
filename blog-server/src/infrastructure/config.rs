@@ -8,6 +8,8 @@ pub struct AppConfig {
     pub jwt_secret: String,
     #[serde(default)]
     pub cors_origins: Vec<String>,
+    pub grpc_host: String,
+    pub grpc_port: u16,
 }
 
 impl AppConfig {
@@ -19,6 +21,11 @@ impl AppConfig {
             .unwrap_or_else(|_| "8080".into())
             .parse()
             .map_err(|e| anyhow::anyhow!("invalid PORT: {}", e))?;
+        let grpc_host = std::env::var("GRPC_HOST").unwrap_or_else(|_| "127.0.0.1".into());
+        let grpc_port = std::env::var("GRPC_PORT")
+            .unwrap_or_else(|_| "50051".into())
+            .parse()
+            .map_err(|e| anyhow::anyhow!("invalid GRPC_PORT: {}", e))?;
         let database_url = std::env::var("DATABASE_URL")
             .map_err(|_| anyhow::anyhow!("DATABASE_URL must be set"))?;
         let jwt_secret =
@@ -36,6 +43,8 @@ impl AppConfig {
             database_url,
             jwt_secret,
             cors_origins,
+            grpc_host,
+            grpc_port,
         })
     }
 }

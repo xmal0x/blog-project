@@ -14,7 +14,7 @@ pub struct LoginResponse {
     pub token: String,
     pub username: String,
 }
-
+// TODO move to user
 #[derive(Debug, Serialize)]
 pub struct RegisterResponse {
     pub username: String,

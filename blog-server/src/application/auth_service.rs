@@ -5,7 +5,7 @@ use crate::{
     data::user_repository::UserRepository,
     domain::{error::BlogError, user::User},
     infrastructure::{
-        jwt::JwtService,
+        jwt::{Claims, JwtService},
         security::{hash_password, verify_password},
     },
 };
@@ -54,5 +54,11 @@ where
         self.keys
             .generate_token(user.id, &user.username)
             .map_err(|err| BlogError::Internal(err.to_string()))
+    }
+
+    pub fn verify_token(&self, token: &str) -> Result<Claims, BlogError> {
+        self.keys
+            .verify_token(token)
+            .map_err(|_| BlogError::Unauthorized)
     }
 }

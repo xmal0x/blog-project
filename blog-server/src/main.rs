@@ -4,21 +4,23 @@ mod domain;
 mod infrastructure;
 mod presentation;
 
-use std::sync::Arc;
+use std::{net::SocketAddr, sync::Arc};
+use tonic::transport::Server;
 
 use crate::{
     application::{auth_service::AuthService, post_service::PostService},
+    blog::blog_service_server::BlogServiceServer,
     data::{post_repository::PostgresPostRepository, user_repository::PostgresUserRepository},
     infrastructure::{
         config::AppConfig,
+        cors::build_cors,
         database::{create_pool, run_migrations},
         jwt::JwtService,
         logging::init_logging,
     },
-    presentation::{handlers, middleware::jwt_validator},
+    presentation::{grpc_service::BlogGrpcService, handlers, middleware::jwt_validator},
 };
 
-use actix_cors::Cors;
 use actix_web::{
     App, HttpServer,
     middleware::{DefaultHeaders, Logger},
@@ -26,11 +28,16 @@ use actix_web::{
 };
 use actix_web_httpauth::middleware::HttpAuthentication;
 
+pub mod blog {
+    tonic::include_proto!("blog");
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     init_logging();
+
     let config = AppConfig::from_env().expect("invalid configuration");
-    // TODO config
+
     let pool = create_pool(&config.database_url)
         .await
         .expect("Failed to connect to DB");
@@ -42,14 +49,21 @@ async fn main() -> std::io::Result<()> {
     let user_repo = Arc::new(PostgresUserRepository::new(pool.clone()));
     let post_repo = Arc::new(PostgresPostRepository::new(pool.clone()));
 
-    let auth_service =
-        AuthService::new(Arc::clone(&user_repo), JwtService::new(&config.jwt_secret));
-    let post_service = PostService::new(Arc::clone(&post_repo));
+    let auth_service = Arc::new(AuthService::new(
+        Arc::clone(&user_repo),
+        JwtService::new(&config.jwt_secret),
+    ));
+    let post_service = Arc::new(PostService::new(Arc::clone(&post_repo)));
     let jwt_service = JwtService::new(&config.jwt_secret);
 
     let config_data = config.clone();
+    // TODO move to config
+    let addr = format!("{}:{}", &config.grpc_host, &config.grpc_port)
+        .parse()
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+    let grpc = build_grpc(addr, Arc::clone(&auth_service), Arc::clone(&post_service));
 
-    HttpServer::new(move || {
+    let http = HttpServer::new(move || {
         let cors = build_cors(&config_data);
         let auth = HttpAuthentication::bearer(jwt_validator);
 
@@ -63,8 +77,8 @@ async fn main() -> std::io::Result<()> {
                     .add(("Cross-Origin-Opener-Policy", "same-origin")),
             )
             .wrap(cors)
-            .app_data(web::Data::new(auth_service.clone()))
-            .app_data(web::Data::new(post_service.clone()))
+            .app_data(web::Data::new(Arc::clone(&auth_service)))
+            .app_data(web::Data::new(Arc::clone(&post_service)))
             .app_data(web::Data::new(jwt_service.clone()))
             .service(
                 web::scope("/api")
@@ -77,20 +91,36 @@ async fn main() -> std::io::Result<()> {
             )
     })
     .bind((config.host.as_str(), config.port))?
-    .run()
-    .await
-}
+    .run();
 
-fn build_cors(config: &AppConfig) -> Cors {
-    let mut cors = Cors::default()
-        .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
-        .allow_any_header()
-        .supports_credentials()
-        .max_age(3600);
-
-    for origin in &config.cors_origins {
-        cors = cors.allowed_origin(origin);
+    tokio::select! {
+        res = http => {
+            if let Err(e) = res {
+                tracing::error!("HTTP server error: {}", e);
+            } else {
+                tracing::info!("HTTP server stopped");
+            }
+        }
+        res = grpc => {
+            if let Err(e) = res {
+                tracing::error!("gRPC server error: {}", e);
+            } else {
+                tracing::info!("gRPC server stopped");
+            }
+        }
     }
 
-    cors
+    Ok(())
+}
+
+fn build_grpc(
+    addr: SocketAddr,
+    auth_service: Arc<AuthService<PostgresUserRepository>>,
+    post_service: Arc<PostService<PostgresPostRepository>>,
+) -> impl Future<Output = Result<(), tonic::transport::Error>> {
+    let grpc_server = BlogGrpcService::new(auth_service, post_service);
+
+    Server::builder()
+        .add_service(BlogServiceServer::new(grpc_server))
+        .serve(addr)
 }
