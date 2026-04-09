@@ -63,8 +63,18 @@ impl GrpcClient {
         &mut self,
         title: String,
         content: String,
+        token: Option<String>,
     ) -> Result<CreatePostResponseDto, BlogClientError> {
-        let request = Request::new(CreatePostRequest { title, content });
+        let mut request = Request::new(CreatePostRequest { title, content });
+
+        if let Some(token) = token {
+            request.metadata_mut().insert(
+                "authorization",
+                format!("Bearer {}", token)
+                    .parse()
+                    .map_err(|_| BlogClientError::InvalidRequest("Invalid token".into()))?,
+            );
+        }
 
         let response = self.client.create_post(request).await?;
         let result = response.into_inner();
@@ -90,8 +100,18 @@ impl GrpcClient {
         id: i64,
         title: String,
         content: String,
+        token: Option<String>,
     ) -> Result<UpdatePostResponseDto, BlogClientError> {
-        let request = Request::new(UpdatePostRequest { title, content, id });
+        let mut request = Request::new(UpdatePostRequest { title, content, id });
+
+        if let Some(token) = token {
+            request.metadata_mut().insert(
+                "authorization",
+                format!("Bearer {}", token)
+                    .parse()
+                    .map_err(|_| BlogClientError::InvalidRequest("Invalid token".into()))?,
+            );
+        }
 
         let response = self.client.update_post(request).await?;
         let result = response.into_inner();
@@ -101,8 +121,21 @@ impl GrpcClient {
         })
     }
 
-    pub async fn delete_post(&mut self, id: i64) -> Result<DeletePostResponseDto, BlogClientError> {
-        let request = Request::new(DeletePostRequest { id });
+    pub async fn delete_post(
+        &mut self,
+        id: i64,
+        token: Option<String>,
+    ) -> Result<DeletePostResponseDto, BlogClientError> {
+        let mut request = Request::new(DeletePostRequest { id });
+
+        if let Some(token) = token {
+            request.metadata_mut().insert(
+                "authorization",
+                format!("Bearer {}", token)
+                    .parse()
+                    .map_err(|_| BlogClientError::InvalidRequest("Invalid token".into()))?,
+            );
+        }
 
         let _ = self.client.delete_post(request).await?;
         Ok(DeletePostResponseDto {})

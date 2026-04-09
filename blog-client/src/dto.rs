@@ -74,12 +74,11 @@ pub struct ListPostsRequestDto {
     pub limit: i32,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct ListPostsResponseDto {
     pub posts: Vec<Post>,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Post {
     pub id: i64,
     pub title: String,

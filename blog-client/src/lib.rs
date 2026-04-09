@@ -20,12 +20,12 @@ pub mod blog {
 }
 
 #[derive(Clone, PartialEq, Deserialize)]
-enum Transport {
+pub enum Transport {
     Http(String),
     Grpc(String),
 }
 
-struct BlogClient {
+pub struct BlogClient {
     transport: Transport,
     http_client: Option<HttpClient>,
     grpc_client: Option<GrpcClient>,
@@ -109,9 +109,10 @@ impl BlogClient {
         title: String,
         content: String,
     ) -> Result<CreatePostResponseDto, BlogClientError> {
+        let token = self.token.clone();
         match self.transport {
-            Transport::Grpc(_) => self.grpc()?.create_post(title, content).await,
-            Transport::Http(_) => self.http()?.create_post(title, content).await,
+            Transport::Grpc(_) => self.grpc()?.create_post(title, content, token).await,
+            Transport::Http(_) => self.http()?.create_post(title, content, token).await,
         }
     }
 
@@ -121,16 +122,18 @@ impl BlogClient {
         title: String,
         content: String,
     ) -> Result<UpdatePostResponseDto, BlogClientError> {
+        let token = self.token.clone();
         match self.transport {
-            Transport::Grpc(_) => self.grpc()?.update_post(id, title, content).await,
-            Transport::Http(_) => self.http()?.update_post(id, title, content).await,
+            Transport::Grpc(_) => self.grpc()?.update_post(id, title, content, token).await,
+            Transport::Http(_) => self.http()?.update_post(id, title, content, token).await,
         }
     }
 
     pub async fn delete_post(&mut self, id: i64) -> Result<DeletePostResponseDto, BlogClientError> {
+        let token = self.token.clone();
         match self.transport {
-            Transport::Grpc(_) => self.grpc()?.delete_post(id).await,
-            Transport::Http(_) => self.http()?.delete_post(id).await,
+            Transport::Grpc(_) => self.grpc()?.delete_post(id, token).await,
+            Transport::Http(_) => self.http()?.delete_post(id, token).await,
         }
     }
 

@@ -3,9 +3,9 @@ use reqwest::Client;
 use crate::{
     dto::{
         CreatePostRequestDto, CreatePostResponseDto, DeletePostRequestDto, DeletePostResponseDto,
-        GetPostRequestDto, GetPostResponseDto, ListPostsRequestDto, ListPostsResponseDto,
-        LoginRequestDto, LoginResponseDto, RegisterRequestDto, RegisterResponseDto,
-        UpdatePostRequestDto, UpdatePostResponseDto,
+        GetPostResponseDto, ListPostsRequestDto, ListPostsResponseDto, LoginRequestDto,
+        LoginResponseDto, Post, RegisterRequestDto, RegisterResponseDto, UpdatePostRequestDto,
+        UpdatePostResponseDto,
     },
     error::BlogClientError,
 };
@@ -75,12 +75,17 @@ impl HttpClient {
         &mut self,
         title: String,
         content: String,
+        token: Option<String>,
     ) -> Result<CreatePostResponseDto, BlogClientError> {
         let url = format!("{}/protected/posts", self.base_url.trim_end_matches('/'));
 
-        let response = self
-            .client
-            .post(url)
+        let mut request = self.client.post(url);
+
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
+        }
+
+        let response = request
             .json(&serde_json::json!(CreatePostRequestDto { title, content }))
             .send()
             .await?
@@ -101,14 +106,14 @@ impl HttpClient {
         let response = self
             .client
             .get(url)
-            .json(&serde_json::json!(GetPostRequestDto { id }))
+            // .json(&serde_json::json!(GetPostRequestDto { id }))
             .send()
             .await?
             .error_for_status()?;
 
-        let data = response.json::<GetPostResponseDto>().await?;
+        let data = response.json::<Option<Post>>().await?;
 
-        Ok(data)
+        Ok(GetPostResponseDto { post: data })
     }
 
     pub async fn update_post(
@@ -116,6 +121,7 @@ impl HttpClient {
         id: i64,
         title: String,
         content: String,
+        token: Option<String>,
     ) -> Result<UpdatePostResponseDto, BlogClientError> {
         let url = format!(
             "{}/protected/posts/{}",
@@ -123,9 +129,13 @@ impl HttpClient {
             id
         );
 
-        let response = self
-            .client
-            .put(url)
+        let mut request = self.client.put(url);
+
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
+        }
+
+        let response = request
             .json(&serde_json::json!(UpdatePostRequestDto {
                 title,
                 content,
@@ -140,24 +150,30 @@ impl HttpClient {
         Ok(data)
     }
 
-    pub async fn delete_post(&mut self, id: i64) -> Result<DeletePostResponseDto, BlogClientError> {
+    pub async fn delete_post(
+        &mut self,
+        id: i64,
+        token: Option<String>,
+    ) -> Result<DeletePostResponseDto, BlogClientError> {
         let url = format!(
             "{}/protected/posts/{}",
             self.base_url.trim_end_matches('/'),
             id
         );
 
-        let response = self
-            .client
-            .delete(url)
+        let mut request = self.client.delete(url);
+
+        if let Some(token) = token {
+            request = request.bearer_auth(token);
+        }
+
+        let _ = request
             .json(&serde_json::json!(DeletePostRequestDto { id }))
             .send()
             .await?
             .error_for_status()?;
 
-        let data = response.json::<DeletePostResponseDto>().await?;
-
-        Ok(data)
+        Ok(DeletePostResponseDto {})
     }
 
     pub async fn list_posts(
@@ -178,8 +194,8 @@ impl HttpClient {
             .await?
             .error_for_status()?;
 
-        let data = response.json::<ListPostsResponseDto>().await?;
+        let posts = response.json::<Vec<Post>>().await?;
 
-        Ok(data)
+        Ok(ListPostsResponseDto { posts })
     }
 }

@@ -147,7 +147,7 @@ impl BlogService for BlogGrpcService {
 
         let req = request.into_inner();
 
-        ensure_owner(req.id, claims.user_id);
+        ensure_owner(req.id, claims.user_id)?;
 
         let post = self
             .post_service
@@ -187,7 +187,7 @@ impl BlogService for BlogGrpcService {
 
         let req = request.into_inner();
 
-        ensure_owner(req.id, claims.user_id);
+        ensure_owner(req.id, claims.user_id)?;
 
         let is_deleted = self
             .post_service

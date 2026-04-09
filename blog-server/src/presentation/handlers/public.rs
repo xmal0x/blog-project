@@ -21,6 +21,7 @@ pub fn scope() -> Scope {
         .service(health)
         .service(register)
         .service(login)
+        .service(get_post)
         .service(list_posts)
 }
 
@@ -96,6 +97,7 @@ async fn get_post(
     info!(
         // request_id = %request_id(&req),
         post_id = post_id,
+        post_title = post.title,
         "get post"
     );
 

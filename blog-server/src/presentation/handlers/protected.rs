@@ -92,7 +92,6 @@ async fn delete_post(
 
     if !deleted {
         error!(
-            // request_id = %request_id(&req),
             user_id = %user.user_id,
             post_id = response.id,
             "post not found"
@@ -102,7 +101,6 @@ async fn delete_post(
     }
 
     info!(
-        // request_id = %request_id(&req),
         user_id = %user.user_id,
         post_id = response.id,
         "post deleted"
@@ -110,10 +108,3 @@ async fn delete_post(
 
     Ok(HttpResponse::NoContent().json(serde_json::json!({ "post_id": response.id})))
 }
-
-// fn request_id(req: &HttpRequest) -> String {
-//     req.extensions()
-//         .get::<crate::presentation::middleware::RequestId>()
-//         .map(|rid| rid.0.clone())
-//         .unwrap_or_else(|| "unknown".into())
-// }

@@ -83,11 +83,7 @@ async fn main() -> std::io::Result<()> {
             .service(
                 web::scope("/api")
                     .service(handlers::public::scope())
-                    .service(
-                        web::scope("")
-                            .wrap(auth)
-                            .service(handlers::protected::scope()),
-                    ),
+                    .service(handlers::protected::scope().wrap(auth)),
             )
     })
     .bind((config.host.as_str(), config.port))?
