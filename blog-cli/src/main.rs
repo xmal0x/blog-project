@@ -1,6 +1,6 @@
 use std::fs;
 use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, ErrorKind};
 
 use blog_client::{BlogClient, Transport};
 use clap::{Parser, Subcommand};
@@ -135,16 +135,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn read_token(from_file: &str) -> Result<Option<String>, Box<dyn std::error::Error>> {
-    let file = File::open(from_file).unwrap();
+    let file = match File::open(from_file) {
+        Ok(file) => file,
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            return Ok(None);
+        }
+        Err(e) => return Err(Box::new(e)),
+    };
+
     let mut reader = BufReader::new(file);
     let mut line = String::new();
 
-    reader.read_line(&mut line).unwrap();
+    reader.read_line(&mut line)?;
 
-    if line.trim().is_empty() {
-        return Ok(None);
+    let token = line.trim();
+    if token.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(token.to_string()))
     }
-    Ok(Some(line))
 }
 
 fn write_token(to_file: &str, token: &str) -> Result<(), Box<dyn std::error::Error>> {
