@@ -40,10 +40,10 @@ where
     pub async fn login(&self, username: &str, password: &str) -> Result<(i64, String), BlogError> {
         let user = self
             .repo
-            .find_by_username(&username)
+            .find_by_username(username)
             .await
             .map_err(BlogError::from)?
-            .ok_or_else(|| BlogError::Unauthorized)?;
+            .ok_or(BlogError::Unauthorized)?;
 
         let valid =
             verify_password(password, &user.password_hash).map_err(|_| BlogError::Unauthorized)?;

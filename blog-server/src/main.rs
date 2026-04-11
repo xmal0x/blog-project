@@ -60,7 +60,7 @@ async fn main() -> std::io::Result<()> {
     // TODO move to config
     let addr = format!("{}:{}", &config.grpc_host, &config.grpc_port)
         .parse()
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        .map_err(|e| std::io::Error::other(e))?;
     let grpc = build_grpc(addr, Arc::clone(&auth_service), Arc::clone(&post_service));
 
     let http = HttpServer::new(move || {

@@ -84,7 +84,7 @@ impl BlogService for BlogGrpcService {
 
                 Ok(Response::new(LoginResponse {
                     username: req.username,
-                    token: token,
+                    token,
                 }))
             }
             Err(e) => Err(Status::internal(format!("Login error {}", e))),

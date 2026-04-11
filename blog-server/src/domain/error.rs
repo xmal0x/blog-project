@@ -63,10 +63,10 @@ impl ResponseError for BlogError {
 impl From<DomainError> for BlogError {
     fn from(error: DomainError) -> Self {
         match error {
-            DomainError::Forbidden => BlogError::Validation(format!("Forbidden")),
+            DomainError::Forbidden => BlogError::Validation("Forbidden".to_string()),
             DomainError::Internal(msg) => BlogError::Internal(msg),
             DomainError::PostNotFound(id) => BlogError::NotFound(format!("Post not found: {id}")),
-            DomainError::UserAlreadyExist => BlogError::Validation(format!("User exist")),
+            DomainError::UserAlreadyExist => BlogError::Validation("User exist".to_string()),
         }
     }
 }
