@@ -148,27 +148,3 @@ impl BlogClient {
         }
     }
 }
-
-// pub trait Client {
-//     async fn register(
-//         &mut self,
-//         username: String,
-//         email: String,
-//         password: String,
-//     ) -> Result<RegisterResponse, Status>;
-// async fn login(username: String, password: String) -> Result<AuthResponse, BlogClientError>;
-// async fn get_token() -> Option<String>;
-// async fn set_token(token: String) -> Result<(), BlogClientError>;
-// async fn get_post(id: i64) -> Result<AuthResponse, BlogClientError>;
-// async fn create_post(title: String, content: String) -> Result<AuthResponse, BlogClientError>;
-// async fn update_post(
-//     id: i64,
-//     title: String,
-//     content: String,
-// ) -> Result<AuthResponse, BlogClientError>;
-// async fn delete_post(id: i64) -> Result<AuthResponse, BlogClientError>;
-// async fn list_posts(
-//     limit: Option<i32>,
-//     offset: Option<i32>,
-// ) -> Result<AuthResponse, BlogClientError>;
-// }
