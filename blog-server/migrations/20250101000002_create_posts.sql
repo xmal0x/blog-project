@@ -1,13 +1,3 @@
--- Создайте таблицу posts с полями: id (BIGSERIAL PRIMARY KEY),
--- title (VARCHAR), content (TEXT),
--- author_id (BIGINT, FOREIGN KEY на users.id), created_at,
--- updated_at (TIMESTAMP WITH TIME ZONE).
-
--- Добавьте внешний ключ на users(id) с ON DELETE CASCADE.
-
--- Добавьте индексы на created_at и author_id.
---
-
 CREATE TABLE IF NOT EXISTS posts (
     id BIGSERIAL PRIMARY KEY,
     title VARCHAR NOT NULL,

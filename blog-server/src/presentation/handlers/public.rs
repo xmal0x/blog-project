@@ -78,11 +78,7 @@ async fn list_posts(
     let posts = service.list_posts(limit, offset).await?;
     let response: Vec<_> = posts.into_iter().map(PostResponse::from).collect();
 
-    info!(
-        // request_id = %request_id(&req),
-        count = response.len(),
-        "posts listed"
-    );
+    info!(count = response.len(), "posts listed");
 
     Ok(HttpResponse::Ok().json(response))
 }
@@ -95,12 +91,7 @@ async fn get_post(
     let post_id = path.into_inner();
     let post = service.get_post(post_id).await?;
 
-    info!(
-        // request_id = %request_id(&req),
-        post_id = post_id,
-        post_title = post.title,
-        "get post"
-    );
+    info!(post_id = post_id, post_title = post.title, "get post");
 
     Ok(HttpResponse::Ok().json(PostResponse::from(post)))
 }

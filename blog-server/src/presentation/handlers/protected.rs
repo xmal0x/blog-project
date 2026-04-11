@@ -40,7 +40,6 @@ async fn create_post(
     let response = PostResponse::from(post);
 
     info!(
-        // request_id = %request_id(&req),
         user_id = %user.user_id,
         post_id = response.id,
         "post created"
@@ -68,7 +67,6 @@ async fn update_post(
     let response = PostResponse::from(post);
 
     info!(
-        // request_id = %request_id(&req),
         user_id = %user.user_id,
         post_id = response.id,
         "post updated"

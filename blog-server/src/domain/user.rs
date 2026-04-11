@@ -13,7 +13,6 @@ pub struct User {
 impl User {
     pub fn new(username: String, email: String, password_hash: String) -> Self {
         Self {
-            // TODO fix id
             id: 0,
             username,
             email,
