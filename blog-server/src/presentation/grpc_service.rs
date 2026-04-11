@@ -79,7 +79,7 @@ impl BlogService for BlogGrpcService {
         let result = self.auth_service.login(&req.username, &req.password).await;
 
         match result {
-            Ok(token) => {
+            Ok((_, token)) => {
                 tracing::info!("Register user: token={}, username={}", token, &req.username,);
 
                 Ok(Response::new(LoginResponse {
@@ -147,7 +147,13 @@ impl BlogService for BlogGrpcService {
 
         let req = request.into_inner();
 
-        ensure_owner(req.id, claims.user_id)?;
+        let post = self
+            .post_service
+            .get_post(req.id)
+            .await
+            .map_err(|_| Status::not_found("Post not found"))?;
+
+        ensure_owner(post.author_id, claims.user_id)?;
 
         let post = self
             .post_service
@@ -187,7 +193,13 @@ impl BlogService for BlogGrpcService {
 
         let req = request.into_inner();
 
-        ensure_owner(req.id, claims.user_id)?;
+        let post = self
+            .post_service
+            .get_post(req.id)
+            .await
+            .map_err(|_| Status::not_found("Post not found"))?;
+
+        ensure_owner(post.author_id, claims.user_id)?;
 
         let is_deleted = self
             .post_service

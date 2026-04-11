@@ -13,6 +13,7 @@ pub struct HealthResponse {
 pub struct LoginResponse {
     pub token: String,
     pub username: String,
+    pub user_id: i64,
 }
 // TODO move to user
 #[derive(Debug, Serialize)]

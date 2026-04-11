@@ -37,7 +37,7 @@ where
     }
 
     #[instrument(skip(self))]
-    pub async fn login(&self, username: &str, password: &str) -> Result<String, BlogError> {
+    pub async fn login(&self, username: &str, password: &str) -> Result<(i64, String), BlogError> {
         let user = self
             .repo
             .find_by_username(&username)
@@ -51,9 +51,12 @@ where
             return Err(BlogError::Unauthorized);
         };
 
-        self.keys
+        let token = self
+            .keys
             .generate_token(user.id, &user.username)
-            .map_err(|err| BlogError::Internal(err.to_string()))
+            .map_err(|err| BlogError::Internal(err.to_string()));
+
+        Ok((user.id, token.unwrap()))
     }
 
     pub fn verify_token(&self, token: &str) -> Result<Claims, BlogError> {

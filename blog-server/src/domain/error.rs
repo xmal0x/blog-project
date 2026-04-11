@@ -5,20 +5,14 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum DomainError {
-    #[error("user not found: {0}")]
-    UserNotFound(i64),
     #[error("user already exist")]
     UserAlreadyExist,
     #[error("internal server error: {0}")]
     Internal(String),
-    #[error("invalid credentionals")]
-    InvalidCredentionals,
     #[error("Post not found: {0}")]
     PostNotFound(i64),
     #[error("forbidden")]
     Forbidden,
-    #[error("validation error: {0}")]
-    Validation(String),
 }
 
 #[derive(Debug, Error)]
@@ -69,15 +63,10 @@ impl ResponseError for BlogError {
 impl From<DomainError> for BlogError {
     fn from(error: DomainError) -> Self {
         match error {
-            DomainError::UserNotFound(id) => BlogError::NotFound(format!("User not found: {}", id)),
             DomainError::Forbidden => BlogError::Validation(format!("Forbidden")),
             DomainError::Internal(msg) => BlogError::Internal(msg),
-            DomainError::InvalidCredentionals => {
-                BlogError::Validation(format!("Wrong username/pass"))
-            }
             DomainError::PostNotFound(id) => BlogError::NotFound(format!("Post not found: {id}")),
             DomainError::UserAlreadyExist => BlogError::Validation(format!("User exist")),
-            DomainError::Validation(msg) => BlogError::Validation(msg),
         }
     }
 }

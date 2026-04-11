@@ -39,11 +39,6 @@ pub struct CreatePostResponseDto {
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
-pub struct GetPostRequestDto {
-    pub id: i64,
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct GetPostResponseDto {
     pub post: Option<Post>,
 }

@@ -58,11 +58,12 @@ async fn login(
     service: web::Data<Arc<AuthService<PostgresUserRepository>>>,
     payload: web::Json<LoginRequest>,
 ) -> Result<impl Responder, BlogError> {
-    let jwt = service.login(&payload.username, &payload.password).await?;
+    let (user_id, jwt) = service.login(&payload.username, &payload.password).await?;
     info!(username = %payload.username, "user logged in");
     Ok(HttpResponse::Ok().json(LoginResponse {
         token: jwt,
         username: String::from(&payload.username),
+        user_id,
     }))
 }
 
