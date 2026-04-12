@@ -1,0 +1,7 @@
+HOST=127.0.0.1
+PORT=8080
+DATABASE_URL=postgresql://postgres:postgres@localhost/blog_db
+JWT_SECRET=secret123_123
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:8080,http://localhost:8080,http://localhost:8000
+GRPC_HOST=127.0.0.1
+GRPC_PORT=50051

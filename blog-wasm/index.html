@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Blog Wasm</title>
+        <style>
+            .status {
+                display: flex;
+                justify-content: flex-end;
+                align-items: anchor-center;
+                gap: 15px;
+            }
+
+            .new_post_form,
+            .register_form,
+            .login_form {
+                margin: 15px 0;
+                display: flex;
+                gap: 10px;
+            }
+
+            input,
+            textarea {
+                padding: 6px;
+                border: 1px solid #ccc;
+                border-radius: 6px;
+            }
+
+            button {
+                padding: 6px 10px;
+                border: none;
+                border-radius: 6px;
+                background: #4cafef;
+                color: white;
+                cursor: pointer;
+            }
+
+            button:hover {
+                background: #3a9edc;
+            }
+
+            .error {
+                color: red;
+                font-size: 12px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="status">
+            <h3>Status:</h3>
+            <p id="status"></p>
+            <button id="exit">Exit</button>
+        </div>
+
+        <div class="register_form">
+            <h4>Register</h4>
+            <input
+                type="text"
+                id="reg_username"
+                placeholder="Insert username"
+            />
+            <input type="text" id="reg_email" placeholder="Insert email" />
+            <input type="password" id="reg_password" />
+            <button id="register" onclick="register()">Register</button>
+        </div>
+
+        <div class="login_form">
+            <h4>Login</h4>
+            <input type="text" id="username" placeholder="Введите имя" />
+            <input type="password" id="password" />
+            <button id="login" onclick="login()">Login</button>
+        </div>
+
+        <div class="new_post_form">
+            <h4>New post</h4>
+            <input type="text" id="new_title" placeholder="Title" />
+            <input type="text" id="new_content" placeholder="Content" />
+            <button id="new_post">New post</button>
+            <div id="new_post_error" class="error"></div>
+        </div>
+        <div>
+            <h3>All posts</h3>
+            <ul id="posts"></ul>
+        </div>
+
+        <script type="module">
+            import init, { BlogApp } from "./pkg/blog_wasm.js";
+
+            function updateLoginStatus(isLogged) {
+                if (isLogged) {
+                    document.getElementById("status").textContent = "Logged";
+                } else {
+                    document.getElementById("status").textContent =
+                        "Not Logged";
+                }
+            }
+
+            function renderViewMode(li, post, app) {
+                li.innerHTML = "";
+                const text = document.createElement("span");
+                text.innerText = `${post.title}: ${post.content}`;
+                li.appendChild(text);
+                if (app.is_author(BigInt(post.author_id))) {
+                    const delBtn = document.createElement("button");
+                    delBtn.innerText = "Delete";
+
+                    delBtn.onclick = async () => {
+                        if (!confirm("Delete this post?")) return;
+                        await app.delete_post(BigInt(post.id));
+                        await load_posts(app);
+                    };
+
+                    const editBtn = document.createElement("button");
+                    editBtn.innerText = "Edit";
+                    editBtn.onclick = () => {
+                        renderEditMode(li, post, app);
+                    };
+                    li.appendChild(editBtn);
+                    li.appendChild(delBtn);
+                }
+            }
+
+            function renderEditMode(li, post, app) {
+                li.innerHTML = "";
+
+                const titleInput = document.createElement("input");
+                titleInput.value = post.title;
+
+                const contentInput = document.createElement("textarea");
+                contentInput.value = post.content;
+
+                const error = document.createElement("div");
+                error.style.color = "red";
+
+                const saveBtn = document.createElement("button");
+                saveBtn.innerText = "Save";
+
+                const cancelBtn = document.createElement("button");
+                cancelBtn.innerText = "Cancel";
+
+                saveBtn.onclick = async () => {
+                    const title = titleInput.value.trim();
+                    const content = contentInput.value.trim();
+
+                    if (!title || !content) {
+                        error.innerText = "Title and content cannot be empty";
+                        return;
+                    }
+
+                    error.innerText = "";
+
+                    try {
+                        await app.update_post(BigInt(post.id), title, content);
+                        await load_posts(app);
+                    } catch (e) {
+                        console.error(e);
+                        error.innerText = "Update failed";
+                    }
+                };
+
+                cancelBtn.onclick = () => {
+                    renderViewMode(li, post, app);
+                };
+
+                li.appendChild(titleInput);
+                li.appendChild(contentInput);
+                li.appendChild(error);
+                li.appendChild(saveBtn);
+                li.appendChild(cancelBtn);
+            }
+
+            async function load_posts(app) {
+                const posts = await app.load_posts();
+
+                const list = document.getElementById("posts");
+                list.innerHTML = "";
+
+                posts.forEach((post) => {
+                    const li = document.createElement("li");
+
+                    renderViewMode(li, post, app);
+
+                    list.appendChild(li);
+                });
+            }
+
+            async function run() {
+                await init();
+
+                const app = new BlogApp("http://127.0.0.1:8080");
+
+                updateLoginStatus(app.is_logged_in());
+
+                await load_posts(app);
+
+                document.getElementById("exit").onclick = async () => {
+                    app.logout();
+                    updateLoginStatus(app.is_logged_in());
+                };
+
+                document.getElementById("register").onclick = async () => {
+                    app.logout();
+                    updateLoginStatus(app.is_logged_in());
+                    const nameInput = document.getElementById("reg_username");
+                    const emailInput = document.getElementById("reg_email");
+                    const passwordInput =
+                        document.getElementById("reg_password");
+                    try {
+                        const result = await app.register(
+                            nameInput.value,
+                            emailInput.value,
+                            passwordInput.value,
+                        );
+                        nameInput.value = "";
+                        emailInput.value = "";
+                        passwordInput.value = "";
+                        alert("Register sucessfull");
+                    } catch (e) {
+                        console.error(e);
+                        alert("Register failed", e);
+                    }
+                };
+
+                document.getElementById("new_post").onclick = async () => {
+                    const titleInput = document.getElementById("new_title");
+                    const contentInput = document.getElementById("new_content");
+                    const error = document.getElementById("new_post_error");
+
+                    const title = titleInput.value.trim();
+                    const content = contentInput.value.trim();
+
+                    if (!title || !content) {
+                        error.innerText = "Title and content cannot be empty";
+
+                        if (!title) titleInput.style.border = "1px solid red";
+                        if (!content)
+                            contentInput.style.border = "1px solid red";
+
+                        return;
+                    }
+
+                    error.innerText = "";
+                    titleInput.style.border = "";
+                    contentInput.style.border = "";
+
+                    try {
+                        await app.create_post(title, content);
+
+                        titleInput.value = "";
+                        contentInput.value = "";
+
+                        await load_posts(app);
+                    } catch (e) {
+                        console.error(e);
+                        error.innerText = "Failed to create post";
+                    }
+                };
+
+                document.getElementById("new_title").oninput = () => {
+                    document.getElementById("new_title").style.border = "";
+                    document.getElementById("new_post_error").innerText = "";
+                };
+
+                document.getElementById("new_content").oninput = () => {
+                    document.getElementById("new_content").style.border = "";
+                    document.getElementById("new_post_error").innerText = "";
+                };
+
+                document.getElementById("login").onclick = async () => {
+                    const nameInput = document.getElementById("username");
+                    const passwordInput = document.getElementById("password");
+                    try {
+                        const result = await app.login(
+                            nameInput.value,
+                            passwordInput.value,
+                        );
+                        updateLoginStatus(app.is_logged_in());
+                        await load_posts(app);
+                        nameInput.value = "";
+                        passwordInput.value = "";
+                        alert("Login sucessfull");
+                    } catch (e) {
+                        console.error(e);
+                        alert("Login failed");
+                    }
+                };
+            }
+            run();
+        </script>
+    </body>
+</html>
