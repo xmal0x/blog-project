@@ -31,9 +31,9 @@ impl BlogGrpcService {
     }
 }
 
-fn ensure_owner(post_id: i64, user_id: i64) -> Result<(), Status> {
-    if post_id != user_id {
-        Err(Status::unauthenticated("Missing or invalid token"))
+fn ensure_owner(author_id: i64, user_id: i64) -> Result<(), Status> {
+    if author_id != user_id {
+        Err(Status::permission_denied("Wrong owner"))
     } else {
         Ok(())
     }
@@ -80,7 +80,7 @@ impl BlogService for BlogGrpcService {
 
         match result {
             Ok((_, token)) => {
-                tracing::info!("Register user: token={}, username={}", token, &req.username,);
+                tracing::info!("Login user: token={}, username={}", token, &req.username,);
 
                 Ok(Response::new(LoginResponse {
                     username: req.username,

@@ -48,7 +48,7 @@ impl ResponseError for BlogError {
         let message = self.to_string();
         let details = match self {
             BlogError::Validation(msg) => Some(json!({"message": msg})),
-            BlogError::NotFound(resourse) => Some(json!({ "resourse": resourse })),
+            BlogError::NotFound(resourse) => Some(json!({ "resource": resourse })),
             BlogError::Unauthorized => None,
             BlogError::Internal(_) => None,
         };
@@ -63,7 +63,7 @@ impl ResponseError for BlogError {
 impl From<DomainError> for BlogError {
     fn from(error: DomainError) -> Self {
         match error {
-            DomainError::Forbidden => BlogError::Validation("Forbidden".to_string()),
+            DomainError::Forbidden => BlogError::Internal("Forbidden".to_string()),
             DomainError::Internal(msg) => BlogError::Internal(msg),
             DomainError::PostNotFound(id) => BlogError::NotFound(format!("Post not found: {id}")),
             DomainError::UserAlreadyExist => BlogError::Validation("User exist".to_string()),

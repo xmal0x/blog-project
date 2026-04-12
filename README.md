@@ -45,7 +45,7 @@ curl -i http://127.0.0.1:8080/api/public/posts
 curl -i http://127.0.0.1:8080/api/public/posts/1
 
 // регистрация
-curl -X POST http://localhost:8080/api/register \
+curl -X POST http://localhost:8080/api/public/register \
   -H "Content-Type: application/json" \
   -d '{"username": "john", "email": "user@example.com", "password": "secure123"}'
   
